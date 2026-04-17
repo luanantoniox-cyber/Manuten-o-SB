@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Santos Brasil — Sistema de Manutenção</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* ===== CONFIG ===== */
+:root {
+  --navy: #1a2332;
+  --navy2: #232f42;
+  --amber: #e8a000;
+  --amber-bg: rgba(232,160,0,0.10);
+  --amber-bd: rgba(232,160,0,0.28);
+  --bg: #eef0f4;
+  --card: #ffffff;
+  --text: #1a2332;
+  --muted: #6b7a8d;
+  --border: #dde1e8;
+  --success: #2a9e5c;
+  --success-bg: rgba(42,158,92,0.09);
+  --danger: #d63b3b;
+  --danger-bg: rgba(214,59,59,0.09);
+  --info: #1e72b8;
+  --info-bg: rgba(30,114,184,0.09);
+  --radius: 8px;
+  --shadow: 0 1px 4px rgba(26,35,50,0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+
+/* ===== GLOBAL ===== */
+.hidden{display:none!important}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:var(--radius);border:none;cursor:pointer;font-family:'Barlow',sans-serif;font-size:14px;font-weight:500;transition:.15s all;text-decoration:none}
+.btn-amber{background:var(--amber);color:var(--navy);font-weight:600}
+.btn-amber:hover{background:#d09400}
+.btn-outline{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-outline:hover{background:var(--border)}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-navy:hover{background:var(--navy2)}
+.btn-sm{padding:6px 12px;font-size:13px}
+.btn-danger{background:var(--danger-bg);color:var(--danger);border:1px solid rgba(214,59,59,0.2)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;letter-spacing:.3px}
+.badge-aberta{background:#fff3e0;color:#b36200}
+.badge-andamento{background:var(--info-bg);color:var(--info)}
+.badge-concluida{background:var(--success-bg);color:var(--success)}
+.badge-mec{background:#f0f2f5;color:#3a4a5c}
+.badge-ele{background:var(--info-bg);color:var(--info)}
+.badge-baixa{background:var(--success-bg);color:var(--success)}
+.badge-media{background:#fff3e0;color:#b36200}
+.badge-alta{background:var(--danger-bg);color:var(--danger)}
+
+/* ===== HEADER ===== */
+.app-header{background:var(--navy);padding:0 1.5rem;height:58px;display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--amber);position:sticky;top:0;z-index:100}
+.header-logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.header-logo-icon{width:34px;height:34px;background:var(--amber);border-radius:5px;display:flex;align-items:center;justify-content:center}
+.header-brand{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:#fff;line-height:1;white-space:nowrap}
+.header-brand span{display:block;font-size:10px;font-weight:400;color:var(--amber);letter-spacing:2px;text-transform:uppercase;margin-top:1px}
+.header-sep{width:1px;height:32px;background:rgba(255,255,255,.15)}
+.header-title{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:600;color:rgba(255,255,255,.85);letter-spacing:.3px}
+.header-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.header-logout{background:transparent;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);padding:5px 12px;border-radius:5px;cursor:pointer;font-size:12px;font-family:'Barlow',sans-serif;transition:.15s}
+.header-logout:hover{background:rgba(255,255,255,.08);color:#fff}
+
+/* ===== LOGIN ===== */
+.overlay-bg{position:fixed;inset:0;background:rgba(26,35,50,.75);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
+.login-card{background:var(--card);border-radius:12px;padding:2rem;width:100%;max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.login-logo{text-align:center;margin-bottom:1.5rem}
+.login-logo-icon{width:52px;height:52px;background:var(--navy);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:.75rem}
+.login-title{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:var(--navy)}
+.login-sub{font-size:13px;color:var(--muted);margin-top:3px}
+.form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:1rem}
+.form-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+.form-input,.form-select,.form-textarea{font-family:'Barlow',sans-serif;font-size:14px;color:var(--text);background:#f8f9fb;border:1.5px solid var(--border);border-radius:var(--radius);padding:10px 13px;width:100%;outline:none;transition:.15s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--amber);background:#fff;box-shadow:0 0 0 3px rgba(232,160,0,.12)}
+.form-textarea{resize:vertical;min-height:100px;line-height:1.6}
+.login-err{color:var(--danger);font-size:13px;text-align:center;margin-top:.5rem}
+
+/* ===== ADMIN LAYOUT ===== */
+.admin-page{min-height:calc(100vh - 58px);padding:1.5rem}
+.admin-grid{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:1.25rem}
+
+/* stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat-card{background:var(--card);border-radius:var(--radius);padding:1rem 1.25rem;border:1px solid var(--border);box-shadow:var(--shadow)}
+.stat-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.stat-value{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;color:var(--navy);line-height:1}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.stat-card.amber .stat-value{color:var(--amber)}
+.stat-card.success .stat-value{color:var(--success)}
+.stat-card.danger .stat-value{color:var(--danger)}
+
+/* qr section */
+.qr-section{background:var(--navy);border-radius:var(--radius);padding:1.5rem;display:flex;align-items:center;gap:2rem;border:1px solid rgba(232,160,0,.2)}
+.qr-box{background:#fff;border-radius:var(--radius);padding:12px;flex-shrink:0}
+.qr-box canvas,.qr-box img{display:block}
+.qr-info{flex:1}
+.qr-title{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:#fff;margin-bottom:.5rem}
+.qr-desc{font-size:14px;color:rgba(255,255,255,.65);line-height:1.6;margin-bottom:1rem}
+.qr-url{font-size:12px;color:var(--amber);background:rgba(232,160,0,.1);border:1px solid rgba(232,160,0,.2);border-radius:5px;padding:6px 10px;font-family:monospace;word-break:break-all;margin-bottom:1rem;display:block}
+.qr-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* filters */
+.filters-card{background:var(--card);border-radius:var(--radius);padding:1rem 1.25rem;border:1px solid var(--border);box-shadow:var(--shadow)}
+.filters-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.filter-group{display:flex;flex-direction:column;gap:5px;flex:1;min-width:140px}
+.filter-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+.filter-select,.filter-input{font-family:'Barlow',sans-serif;font-size:13px;color:var(--text);background:#f8f9fb;border:1px solid var(--border);border-radius:6px;padding:7px 10px;outline:none;width:100%}
+.filter-select:focus,.filter-input:focus{border-color:var(--amber)}
+
+/* table */
+.table-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:.875rem 1.25rem;border-bottom:1px solid var(--border)}
+.table-title{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:600;color:var(--navy)}
+.table-actions{display:flex;gap:8px}
+table{width:100%;border-collapse:collapse}
+th{background:#f8f9fb;padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f2f3f6;font-size:13.5px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr.clickable{cursor:pointer;transition:.12s}
+tr.clickable:hover td{background:#f8f9fb}
+.td-os{font-family:'Barlow Condensed',sans-serif;font-weight:600;color:var(--navy);font-size:14px}
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--muted)}
+.empty-icon{font-size:36px;margin-bottom:.75rem;opacity:.4}
+
+/* ===== DETAIL MODAL ===== */
+.modal-bg{position:fixed;inset:0;background:rgba(26,35,50,.6);z-index:300;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal-card{background:var(--card);border-radius:12px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.2)}
+.modal-head{background:var(--navy);padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;border-radius:12px 12px 0 0}
+.modal-head-title{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:#fff}
+.modal-close{background:transparent;border:none;color:rgba(255,255,255,.6);cursor:pointer;font-size:20px;line-height:1;padding:2px 6px}
+.modal-close:hover{color:#fff}
+.modal-body{padding:1.5rem}
+.modal-section{margin-bottom:1.25rem}
+.modal-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:.75rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-field{}
+.modal-field-label{font-size:11px;color:var(--muted);margin-bottom:2px}
+.modal-field-value{font-size:14px;font-weight:500;color:var(--text)}
+.modal-desc-text{font-size:14px;line-height:1.65;color:var(--text);background:#f8f9fb;border-radius:var(--radius);padding:.875rem 1rem;border:1px solid var(--border)}
+.modal-status-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.status-btn{padding:7px 14px;border-radius:20px;border:1.5px solid;cursor:pointer;font-size:13px;font-weight:600;font-family:'Barlow',sans-serif;transition:.15s}
+.status-btn.aberta{border-color:#e8a000;color:#b36200;background:#fff3e0}
+.status-btn.andamento{border-color:var(--info);color:var(--info);background:var(--info-bg)}
+.status-btn.concluida{border-color:var(--success);color:var(--success);background:var(--success-bg)}
+.status-btn.active{opacity:1;transform:scale(1.02)}
+.status-btn:not(.active){opacity:.5}
+.status-btn:hover{opacity:1}
+
+/* ===== FORM VIEW ===== */
+.form-page{min-height:100vh;background:var(--bg)}
+.form-page .app-header .header-title{font-size:15px}
+.form-container{max-width:540px;margin:0 auto;padding:1.25rem}
+.form-card{background:var(--card);border-radius:10px;border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;margin-bottom:1rem}
+.form-card-head{background:var(--navy);padding:10px 16px;display:flex;align-items:center;gap:8px}
+.form-card-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);flex-shrink:0}
+.form-card-title{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:600;color:#dde8f8;text-transform:uppercase;letter-spacing:1.2px}
+.form-card-body{padding:16px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tipo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tipo-option{position:relative}
+.tipo-option input{position:absolute;opacity:0;width:0;height:0}
+.tipo-label{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:var(--radius);border:1.5px solid var(--border);background:#f8f9fb;cursor:pointer;font-size:14px;font-weight:500;color:var(--muted);transition:.15s}
+.tipo-option input:checked + .tipo-label{border-color:var(--amber);background:var(--amber-bg);color:var(--text)}
+.tipo-icon{width:28px;height:28px;border-radius:5px;background:#eaedf0;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s}
+.tipo-option input:checked + .tipo-label .tipo-icon{background:var(--amber)}
+.urg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.urg-option{position:relative}
+.urg-option input{position:absolute;opacity:0;width:0;height:0}
+.urg-label{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px;border-radius:var(--radius);border:1.5px solid var(--border);background:#f8f9fb;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);text-align:center;transition:.15s;text-transform:uppercase;letter-spacing:.5px}
+.urg-dot{width:10px;height:10px;border-radius:50%}
+.urg-baixa .urg-dot{background:var(--success)}
+.urg-media .urg-dot{background:var(--amber)}
+.urg-alta .urg-dot{background:var(--danger)}
+.urg-baixa input:checked+.urg-label{border-color:var(--success);background:var(--success-bg);color:var(--success)}
+.urg-media input:checked+.urg-label{border-color:var(--amber);background:var(--amber-bg);color:#b36200}
+.urg-alta input:checked+.urg-label{border-color:var(--danger);background:var(--danger-bg);color:var(--danger)}
+.form-submit-wrap{padding:0;margin-bottom:1.5rem}
+.btn-submit-main{width:100%;padding:14px;font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:var(--amber);color:var(--navy);border:none;border-radius:var(--radius);cursor:pointer;transition:.15s}
+.btn-submit-main:hover{background:#d09400}
+.btn-submit-main:active{transform:scale(.99)}
+.form-footer-note{font-size:12px;text-align:center;color:var(--muted);padding:.5rem 0 1rem}
+
+/* success screen */
+.success-screen{display:none;flex-direction:column;align-items:center;text-align:center;padding:3rem 2rem}
+.success-screen.show{display:flex}
+.success-icon-wrap{width:64px;height:64px;border-radius:50%;background:var(--success-bg);border:2px solid var(--success);display:flex;align-items:center;justify-content:center;margin-bottom:1.25rem}
+.success-title{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:700;color:var(--navy);margin-bottom:.5rem}
+.success-os{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:600;color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber-bd);border-radius:5px;padding:5px 14px;margin:.75rem 0}
+.success-sub{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:1.5rem}
+
+/* config warning */
+.config-warn{background:#fff3e0;border:1px solid #e8a000;border-radius:8px;padding:.875rem 1.1rem;font-size:13px;color:#7a5000;line-height:1.6;margin-bottom:1rem}
+.config-warn strong{display:block;margin-bottom:.3rem;color:#5a3800}
+
+/* toast */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--navy);color:#fff;padding:.75rem 1.25rem;border-radius:8px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);z-index:9999;transform:translateY(80px);opacity:0;transition:.3s all}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* print */
+@media print{
+  .app-header,.qr-section,.filters-card,.table-actions,.table-header .table-actions,.btn,.header-actions{display:none!important}
+  .admin-page{padding:.5rem}
+  .stats-row{grid-template-columns:repeat(4,1fr)}
+}
+
+/* responsive */
+@media(max-width:768px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .qr-section{flex-direction:column;text-align:center}
+  .qr-actions{justify-content:center}
+  .form-row{grid-template-columns:1fr}
+  table th:nth-child(4),table td:nth-child(4),
+  table th:nth-child(5),table td:nth-child(5){display:none}
+}
+@media(max-width:480px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .modal-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== TOAST ===== -->
+<div id="toast" class="toast"></div>
+
+<!-- ===== LOGIN OVERLAY ===== -->
+<div id="loginOverlay" class="overlay-bg hidden">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+          <rect x="4" y="17" width="18" height="6" rx="1.5" fill="var(--amber)"/>
+          <rect x="7" y="10" width="12" height="8" rx="1.5" fill="var(--amber)" opacity=".75"/>
+          <rect x="10" y="4" width="6" height="7" rx="1.5" fill="var(--amber)" opacity=".5"/>
+        </svg>
+      </div>
+      <div class="login-title">Santos Brasil</div>
+      <div class="login-sub">Acesso ao Painel de Manutenção</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Senha do Gestor</label>
+      <input class="form-input" type="password" id="loginPass" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-amber" style="width:100%;justify-content:center;padding:11px" onclick="doLogin()">Entrar no Painel</button>
+    <div id="loginErr" class="login-err hidden">Senha incorreta. Tente novamente.</div>
+  </div>
+</div>
+
+<!-- ===== DETAIL MODAL ===== -->
+<div id="detailModal" class="modal-bg hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-head-title" id="modalTitle">O.S. Detalhes</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ===== APP ROOT ===== -->
+<div id="app"></div>
+
+<script>
+// ============================================================
+// CONFIG — EDITE AQUI
+// ============================================================
+const CONFIG = {
+  // Cole aqui a URL do seu Google Apps Script após o deploy
+  // Veja as instruções ao final deste arquivo
+  SCRIPT_URL: '',
+
+  // Senha para acessar o painel do gestor
+  ADMIN_PASS: 'santos2024',
+
+  EMPRESA: 'Santos Brasil',
+  VERSAO: '1.0'
+};
+// ============================================================
+
+const STORAGE_KEY = 'sb_os_v2';
+let state = { orders: [], filtered: [], adminAuth: false };
+let qrInstance = null;
+
+// ---- STORAGE / API ----
+async function loadOrders() {
+  if (CONFIG.SCRIPT_URL) {
+    try {
+      const r = await fetch(CONFIG.SCRIPT_URL + '?action=list', { method: 'GET' });
+      const d = await r.json();
+      if (d.success) return d.data || [];
+    } catch(e) { console.warn('API error, using localStorage', e); }
+  }
+  return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+}
+
+async function saveOrder(order) {
+  const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  orders.unshift(order);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+  if (CONFIG.SCRIPT_URL) {
+    try {
+      await fetch(CONFIG.SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'create', data: order })
+      });
+    } catch(e) { console.warn('API save error', e); }
+  }
+}
+
+async function updateStatus(id, status) {
+  const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  const idx = orders.findIndex(o => o.id === id);
+  if (idx >= 0) { orders[idx].status = status; orders[idx].statusAt = new Date().toISOString(); }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+  if (CONFIG.SCRIPT_URL) {
+    try {
+      await fetch(CONFIG.SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'update', id, status })
+      });
+    } catch(e) {}
+  }
+}
+
+function genId() {
+  const y = new Date().getFullYear();
+  const n = String(Math.floor(Math.random() * 90000) + 10000);
+  return 'SB-' + y + '-' + n;
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
+}
+
+function fmtDateOnly(str) {
+  if (!str) return '—';
+  const [y,m,d] = str.split('-');
+  return d+'/'+m+'/'+y;
+}
+
+// ---- ROUTER ----
+function init() {
+  const hash = location.hash;
+  if (hash === '#form') { renderForm(); }
+  else { renderAdmin(); }
+}
+window.addEventListener('hashchange', init);
+window.addEventListener('load', init);
+
+// ============================================================
+// ADMIN VIEW
+// ============================================================
+async function renderAdmin() {
+  if (!state.adminAuth) { showLogin(); return; }
+  const app = document.getElementById('app');
+  app.innerHTML = adminTemplate();
+  state.orders = await loadOrders();
+  state.filtered = [...state.orders];
+  refreshStats();
+  refreshTable();
+  generateQR();
+}
+
+function adminTemplate() {
+  const formUrl = location.origin + location.pathname + '#form';
+  return `
+  <header class="app-header">
+    <div class="header-logo">
+      <div class="header-logo-icon">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <rect x="2" y="13" width="16" height="5" rx="1" fill="#1a2332"/>
+          <rect x="5" y="8" width="10" height="6" rx="1" fill="#1a2332" opacity=".7"/>
+          <rect x="8" y="3" width="4" height="6" rx="1" fill="#1a2332" opacity=".5"/>
+        </svg>
+      </div>
+      <div class="header-brand">Santos Brasil<span>Manutenção</span></div>
+    </div>
+    <div class="header-sep"></div>
+    <span class="header-title">Painel do Gestor</span>
+    <div class="header-actions">
+      <button class="btn btn-amber btn-sm" onclick="window.print()">⬛ Imprimir</button>
+      <button class="header-logout" onclick="doLogout()">Sair</button>
+    </div>
+  </header>
+  <div class="admin-page">
+    <div class="admin-grid">
+      ${!CONFIG.SCRIPT_URL ? `<div class="config-warn"><strong>⚠ Modo Demonstração (localStorage)</strong>Dados salvos apenas neste navegador. Para usar entre dispositivos, configure a URL do Google Apps Script no topo do arquivo.</div>` : ''}
+
+      <div class="stats-row" id="statsRow">
+        <div class="stat-card"><div class="stat-label">Total de O.S.</div><div class="stat-value" id="s-total">—</div><div class="stat-sub">ordens abertas</div></div>
+        <div class="stat-card amber"><div class="stat-label">Em Aberto</div><div class="stat-value" id="s-aberta">—</div><div class="stat-sub">aguardando</div></div>
+        <div class="stat-card"><div class="stat-label">Mecânicas</div><div class="stat-value" id="s-mec">—</div><div class="stat-sub">ocorrências</div></div>
+        <div class="stat-card danger"><div class="stat-label">Urgência Alta</div><div class="stat-value" id="s-alta">—</div><div class="stat-sub">prioritárias</div></div>
+      </div>
+
+      <div class="qr-section">
+        <div class="qr-box" id="qrBox"></div>
+        <div class="qr-info">
+          <div class="qr-title">QR Code para Mecânicos</div>
+          <div class="qr-desc">Imprima e afixe nas máquinas ou na oficina. O mecânico escaneia com o celular e abre o formulário de solicitação diretamente.</div>
+          <a class="qr-url" id="qrUrlText" href="#" target="_blank"></a>
+          <div class="qr-actions">
+            <button class="btn btn-amber btn-sm" onclick="printQR()">🖨 Imprimir QR Code</button>
+            <button class="btn btn-outline btn-sm" style="color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.2)" onclick="copyUrl()">📋 Copiar Link</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="filters-card">
+        <div class="filters-row">
+          <div class="filter-group">
+            <label class="filter-label">Status</label>
+            <select class="filter-select" id="fStatus" onchange="applyFilters()">
+              <option value="">Todos</option>
+              <option value="Aberta">Aberta</option>
+              <option value="Em andamento">Em andamento</option>
+              <option value="Concluída">Concluída</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Tipo</label>
+            <select class="filter-select" id="fTipo" onchange="applyFilters()">
+              <option value="">Todos</option>
+              <option value="Mecânico">Mecânico</option>
+              <option value="Elétrico">Elétrico</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Urgência</label>
+            <select class="filter-select" id="fUrg" onchange="applyFilters()">
+              <option value="">Todas</option>
+              <option value="Alta">Alta</option>
+              <option value="Média">Média</option>
+              <option value="Baixa">Baixa</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Buscar</label>
+            <input class="filter-input" id="fSearch" type="text" placeholder="Operador, máquina..." oninput="applyFilters()">
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="clearFilters()">Limpar</button>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Ordens de Serviço <span id="tableCount" style="font-size:13px;font-weight:400;color:var(--muted)"></span></div>
+          <div class="table-actions">
+            <button class="btn btn-outline btn-sm" onclick="refreshAdmin()">↻ Atualizar</button>
+            <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ CSV</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>O.S.</th>
+                <th>Data/Hora</th>
+                <th>Operador</th>
+                <th>Máquina</th>
+                <th>Horímetro</th>
+                <th>Tipo</th>
+                <th>Urgência</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function refreshStats() {
+  const o = state.orders;
+  document.getElementById('s-total').textContent = o.length;
+  document.getElementById('s-aberta').textContent = o.filter(x => x.status === 'Aberta').length;
+  document.getElementById('s-mec').textContent = o.filter(x => x.tipo === 'Mecânico').length;
+  document.getElementById('s-alta').textContent = o.filter(x => x.urgencia === 'Alta').length;
+}
+
+function refreshTable() {
+  const tbody = document.getElementById('tableBody');
+  const count = document.getElementById('tableCount');
+  if (!tbody) return;
+  const data = state.filtered;
+  count.textContent = '(' + data.length + ' registros)';
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📋</div>Nenhuma ordem encontrada.</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(o => `
+    <tr class="clickable" onclick="openDetail('${o.id}')">
+      <td class="td-os">${o.id}</td>
+      <td>${fmtDate(o.createdAt)}</td>
+      <td>${o.operador}</td>
+      <td>${o.maquina}</td>
+      <td>${o.horimetro}h</td>
+      <td><span class="badge ${o.tipo==='Mecânico'?'badge-mec':'badge-ele'}">${o.tipo}</span></td>
+      <td><span class="badge badge-${(o.urgencia||'').toLowerCase().replace('é','e')}">${o.urgencia}</span></td>
+      <td><span class="badge badge-${o.status==='Aberta'?'aberta':o.status==='Em andamento'?'andamento':'concluida'}">${o.status}</span></td>
+    </tr>`).join('');
+}
+
+function applyFilters() {
+  const st = document.getElementById('fStatus').value;
+  const tp = document.getElementById('fTipo').value;
+  const ur = document.getElementById('fUrg').value;
+  const q = (document.getElementById('fSearch').value || '').toLowerCase();
+  state.filtered = state.orders.filter(o => {
+    if (st && o.status !== st) return false;
+    if (tp && o.tipo !== tp) return false;
+    if (ur && o.urgencia !== ur) return false;
+    if (q && !JSON.stringify(o).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  refreshTable();
+}
+
+function clearFilters() {
+  ['fStatus','fTipo','fUrg'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fSearch').value = '';
+  state.filtered = [...state.orders];
+  refreshTable();
+}
+
+async function refreshAdmin() {
+  state.orders = await loadOrders();
+  applyFilters();
+  refreshStats();
+  showToast('Dados atualizados!');
+}
+
+function generateQR() {
+  const formUrl = location.origin + location.pathname + '#form';
+  const el = document.getElementById('qrBox');
+  const urlEl = document.getElementById('qrUrlText');
+  if (!el) return;
+  el.innerHTML = '';
+  if (urlEl) { urlEl.textContent = formUrl; urlEl.href = formUrl; }
+  if (typeof QRCode !== 'undefined') {
+    new QRCode(el, { text: formUrl, width: 140, height: 140, colorDark: '#1a2332', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+  } else {
+    el.innerHTML = '<div style="width:140px;height:140px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#666">QR indisponível</div>';
+  }
+}
+
+function printQR() {
+  const formUrl = location.origin + location.pathname + '#form';
+  const w = window.open('', '_blank');
+  const canvas = document.querySelector('#qrBox canvas');
+  const imgSrc = canvas ? canvas.toDataURL() : '';
+  w.document.write(`<!DOCTYPE html><html><head><title>QR Code - Santos Brasil</title><style>body{font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#fff}.box{border:2px solid #1a2332;border-radius:12px;padding:2rem;text-align:center;max-width:340px}.logo{font-family:Arial;font-size:20px;font-weight:bold;color:#1a2332;margin-bottom:4px}.sub{font-size:11px;color:#e8a000;text-transform:uppercase;letter-spacing:2px;margin-bottom:1.5rem}.title{font-size:16px;font-weight:bold;color:#1a2332;margin:1rem 0 .5rem}.desc{font-size:13px;color:#666;line-height:1.5;margin-bottom:1rem}.url{font-size:10px;color:#888;word-break:break-all;border:1px solid #eee;border-radius:5px;padding:6px;margin-top:.5rem}</style></head><body><div class="box"><div class="logo">Santos Brasil</div><div class="sub">Manutenção de Máquinas</div>${imgSrc ? `<img src="${imgSrc}" width="180" height="180">` : ''}<div class="title">Solicitar Manutenção</div><div class="desc">Escaneie com a câmera do celular para abrir o formulário de solicitação de O.S.</div><div class="url">${formUrl}</div></div></body></html>`);
+  w.document.close();
+  setTimeout(() => w.print(), 600);
+}
+
+function copyUrl() {
+  const formUrl = location.origin + location.pathname + '#form';
+  navigator.clipboard.writeText(formUrl).then(() => showToast('Link copiado!'));
+}
+
+function exportCSV() {
+  const data = state.filtered;
+  if (!data.length) { showToast('Nenhum dado para exportar.'); return; }
+  const headers = ['O.S.','Criado em','Operador','Matrícula','Máquina','Horímetro','Data Ocorr.','Hora Ocorr.','Tipo','Urgência','Status','Descrição'];
+  const rows = data.map(o => [o.id, fmtDate(o.createdAt), o.operador, o.matricula||'', o.maquina, o.horimetro, fmtDateOnly(o.dataOcorr), o.horaOcorr||'', o.tipo, o.urgencia, o.status, '"'+(o.descricao||'').replace(/"/g,'""')+'"'].join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'santos_brasil_os_'+ new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+  showToast('CSV exportado!');
+}
+
+// ---- DETAIL MODAL ----
+function openDetail(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  document.getElementById('modalTitle').textContent = 'O.S. ' + o.id;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-section">
+      <div class="modal-section-title">Identificação</div>
+      <div class="modal-grid">
+        <div class="modal-field"><div class="modal-field-label">Operador</div><div class="modal-field-value">${o.operador}</div></div>
+        <div class="modal-field"><div class="modal-field-label">Matrícula</div><div class="modal-field-value">${o.matricula||'—'}</div></div>
+        <div class="modal-field"><div class="modal-field-label">Máquina</div><div class="modal-field-value">${o.maquina}</div></div>
+        <div class="modal-field"><div class="modal-field-label">Horímetro</div><div class="modal-field-value">${o.horimetro}h</div></div>
+      </div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Ocorrência</div>
+      <div class="modal-grid">
+        <div class="modal-field"><div class="modal-field-label">Data</div><div class="modal-field-value">${fmtDateOnly(o.dataOcorr)}</div></div>
+        <div class="modal-field"><div class="modal-field-label">Hora</div><div class="modal-field-value">${o.horaOcorr||'—'}</div></div>
+        <div class="modal-field"><div class="modal-field-label">Tipo</div><div class="modal-field-value"><span class="badge ${o.tipo==='Mecânico'?'badge-mec':'badge-ele'}">${o.tipo}</span></div></div>
+        <div class="modal-field"><div class="modal-field-label">Urgência</div><div class="modal-field-value"><span class="badge badge-${(o.urgencia||'').toLowerCase().replace('é','e')}">${o.urgencia}</span></div></div>
+        <div class="modal-field"><div class="modal-field-label">Registrado em</div><div class="modal-field-value">${fmtDate(o.createdAt)}</div></div>
+      </div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Descrição do Defeito</div>
+      <div class="modal-desc-text">${o.descricao||'—'}</div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Status da O.S.</div>
+      <div class="modal-status-row">
+        <button class="status-btn aberta ${o.status==='Aberta'?'active':''}" onclick="setStatus('${o.id}','Aberta')">● Aberta</button>
+        <button class="status-btn andamento ${o.status==='Em andamento'?'active':''}" onclick="setStatus('${o.id}','Em andamento')">◑ Em andamento</button>
+        <button class="status-btn concluida ${o.status==='Concluída'?'active':''}" onclick="setStatus('${o.id}','Concluída')">✓ Concluída</button>
+      </div>
+    </div>`;
+  document.getElementById('detailModal').classList.remove('hidden');
+}
+
+async function setStatus(id, status) {
+  await updateStatus(id, status);
+  state.orders = await loadOrders();
+  state.filtered = [...state.orders];
+  applyFilters();
+  refreshStats();
+  closeModal();
+  showToast('Status atualizado para "' + status + '"');
+}
+
+function closeModal() { document.getElementById('detailModal').classList.add('hidden'); }
+document.getElementById('detailModal').addEventListener('click', e => { if (e.target === document.getElementById('detailModal')) closeModal(); });
+
+// ============================================================
+// FORM VIEW
+// ============================================================
+function renderForm() {
+  const app = document.getElementById('app');
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  const today = now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+  const nowTime = pad(now.getHours())+':'+pad(now.getMinutes());
+
+  app.innerHTML = `
+  <header class="app-header">
+    <div class="header-logo">
+      <div class="header-logo-icon">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <rect x="2" y="13" width="16" height="5" rx="1" fill="#1a2332"/>
+          <rect x="5" y="8" width="10" height="6" rx="1" fill="#1a2332" opacity=".7"/>
+          <rect x="8" y="3" width="4" height="6" rx="1" fill="#1a2332" opacity=".5"/>
+        </svg>
+      </div>
+      <div class="header-brand">Santos Brasil<span>Manutenção</span></div>
+    </div>
+    <div class="header-sep"></div>
+    <span class="header-title">Solicitar Ordem de Serviço</span>
+  </header>
+  <div class="form-page">
+    <div class="form-container">
+
+      <div id="formContent">
+
+        <div class="form-card">
+          <div class="form-card-head"><div class="form-card-dot"></div><span class="form-card-title">Identificação</span></div>
+          <div class="form-card-body">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Nome do Operador *</label>
+              <input class="form-input" id="f_operador" type="text" placeholder="Seu nome completo" autocomplete="name">
+            </div>
+            <div class="form-row" style="margin-top:12px">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Matrícula</label>
+                <input class="form-input" id="f_matricula" type="text" placeholder="Nº matrícula">
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Horímetro (h) *</label>
+                <input class="form-input" id="f_horimetro" type="number" placeholder="Ex: 4823" min="0">
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:12px;margin-bottom:0">
+              <label class="form-label">Máquina / Equipamento *</label>
+              <select class="form-select" id="f_maquina">
+                <option value="" disabled selected>Selecione a máquina...</option>
+                <option>Reach Stacker</option>
+                <option>Transtêiner (RTG)</option>
+                <option>Guindaste Ship-to-Shore</option>
+                <option>Empilhadeira</option>
+                <option>Carregadeira Frontal</option>
+                <option>Trator de Pátio</option>
+                <option>Spreader</option>
+                <option>Correia Transportadora</option>
+                <option>Outro</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <div class="form-card-head"><div class="form-card-dot"></div><span class="form-card-title">Ocorrência</span></div>
+          <div class="form-card-body">
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Data *</label>
+                <input class="form-input" id="f_data" type="date" value="${today}">
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Hora *</label>
+                <input class="form-input" id="f_hora" type="time" value="${nowTime}">
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:12px;margin-bottom:0">
+              <label class="form-label">Urgência</label>
+              <div class="urg-grid">
+                <div class="urg-option urg-baixa"><input type="radio" name="urgencia" id="u_baixa" value="Baixa"><label class="urg-label" for="u_baixa"><div class="urg-dot"></div>Baixa</label></div>
+                <div class="urg-option urg-media"><input type="radio" name="urgencia" id="u_media" value="Média" checked><label class="urg-label" for="u_media"><div class="urg-dot"></div>Média</label></div>
+                <div class="urg-option urg-alta"><input type="radio" name="urgencia" id="u_alta" value="Alta"><label class="urg-label" for="u_alta"><div class="urg-dot"></div>Alta</label></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <div class="form-card-head"><div class="form-card-dot"></div><span class="form-card-title">Tipo de Problema</span></div>
+          <div class="form-card-body">
+            <div class="tipo-grid" style="margin-bottom:14px">
+              <div class="tipo-option">
+                <input type="radio" name="tipo" id="t_mec" value="Mecânico" checked>
+                <label class="tipo-label" for="t_mec">
+                  <div class="tipo-icon">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="3" stroke="#1a2332" stroke-width="1.5"/><path d="M7 1v2M7 11v2M1 7h2M11 7h2" stroke="#1a2332" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  </div>Mecânico
+                </label>
+              </div>
+              <div class="tipo-option">
+                <input type="radio" name="tipo" id="t_ele" value="Elétrico">
+                <label class="tipo-label" for="t_ele">
+                  <div class="tipo-icon">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M8.5 1.5L5.5 7.5h3L4.5 12.5" stroke="#1a2332" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>Elétrico
+                </label>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Descrição do Defeito *</label>
+              <textarea class="form-textarea" id="f_desc" placeholder="Descreva o que aconteceu com a máquina..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-submit-wrap">
+          <button class="btn-submit-main" onclick="submitForm()">Abrir Ordem de Serviço</button>
+        </div>
+        <div class="form-footer-note">Ao enviar, a solicitação será registrada e encaminhada à equipe de manutenção.</div>
+
+      </div>
+
+      <div id="successScreen" class="success-screen">
+        <div class="success-icon-wrap">
+          <svg width="30" height="30" viewBox="0 0 30 30" fill="none"><polyline points="5,15 12,22 25,8" stroke="var(--success)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="success-title">O.S. Registrada!</div>
+        <div id="successOs" class="success-os"></div>
+        <div id="successDetail" class="success-sub"></div>
+        <button class="btn btn-amber" onclick="newOS()">Nova Solicitação</button>
+      </div>
+
+    </div>
+  </div>`;
+}
+
+async function submitForm() {
+  const get = id => document.getElementById(id);
+  const operador = get('f_operador').value.trim();
+  const maquina = get('f_maquina').value;
+  const horimetro = get('f_horimetro').value;
+  const dataOcorr = get('f_data').value;
+  const horaOcorr = get('f_hora').value;
+  const descricao = get('f_desc').value.trim();
+  const tipo = document.querySelector('input[name="tipo"]:checked').value;
+  const urgencia = document.querySelector('input[name="urgencia"]:checked').value;
+  const matricula = get('f_matricula').value.trim();
+
+  if (!operador || !maquina || !horimetro || !descricao || !dataOcorr || !horaOcorr) {
+    showToast('Preencha todos os campos obrigatórios (*).');
+    return;
+  }
+
+  const order = {
+    id: genId(), operador, matricula, maquina, horimetro,
+    dataOcorr, horaOcorr, tipo, urgencia, descricao,
+    status: 'Aberta', createdAt: new Date().toISOString()
+  };
+
+  const btn = document.querySelector('.btn-submit-main');
+  btn.textContent = 'Registrando...';
+  btn.disabled = true;
+
+  await saveOrder(order);
+
+  const partes = dataOcorr.split('-');
+  get('successOs').textContent = order.id;
+  get('successDetail').textContent = 'Operador: '+operador+' • '+maquina+' • '+tipo+' • '+urgencia+'\nOcorrência: '+partes[2]+'/'+partes[1]+'/'+partes[0]+' às '+horaOcorr;
+  get('formContent').classList.add('hidden');
+  get('successScreen').classList.add('show');
+}
+
+function newOS() {
+  document.getElementById('formContent').classList.remove('hidden');
+  document.getElementById('successScreen').classList.remove('show');
+  renderForm();
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+function showLogin() {
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  setTimeout(() => document.getElementById('loginPass').focus(), 100);
+}
+
+function doLogin() {
+  const pass = document.getElementById('loginPass').value;
+  if (pass === CONFIG.ADMIN_PASS) {
+    state.adminAuth = true;
+    document.getElementById('loginOverlay').classList.add('hidden');
+    renderAdmin();
+  } else {
+    document.getElementById('loginErr').classList.remove('hidden');
+    document.getElementById('loginPass').value = '';
+    setTimeout(() => document.getElementById('loginErr').classList.add('hidden'), 3000);
+  }
+}
+
+function doLogout() {
+  state.adminAuth = false;
+  location.hash = '';
+  showLogin();
+  document.getElementById('app').innerHTML = '';
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function showToast(msg, dur = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+</script>
+
+<!--
+=================================================================
+INSTRUÇÕES DE DEPLOY — GOOGLE APPS SCRIPT (BACKEND GRATUITO)
+=================================================================
+
+PASSO 1: Crie uma Planilha no Google Sheets
+- Acesse sheets.google.com → Criar nova planilha
+- Nomeie como "Santos Brasil — Ordens de Serviço"
+
+PASSO 2: Abra o Google Apps Script
+- Na planilha: Extensões → Apps Script
+
+PASSO 3: Cole o código abaixo no editor (substitua todo o conteúdo):
+
+---------- INÍCIO DO CÓDIGO APPS SCRIPT ----------
+
+const SHEET_NAME = 'Ordens';
+
+function doGet(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(SHEET_NAME);
+    if (!sheet) return jsonResponse({success:true, data:[]});
+    const rows = sheet.getDataRange().getValues();
+    if (rows.length <= 1) return jsonResponse({success:true, data:[]});
+    const headers = rows[0];
+    const data = rows.slice(1).map(row => {
+      const obj = {};
+      headers.forEach((h, i) => obj[h] = row[i]);
+      return obj;
+    });
+    return jsonResponse({success:true, data: data.reverse()});
+  } catch(err) {
+    return jsonResponse({success:false, error: err.message});
+  }
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(SHEET_NAME);
+
+    if (body.action === 'create') {
+      if (!sheet) {
+        sheet = ss.insertSheet(SHEET_NAME);
+        sheet.appendRow(['id','operador','matricula','maquina','horimetro','dataOcorr','horaOcorr','tipo','urgencia','descricao','status','createdAt']);
+        sheet.getRange(1,1,1,12).setFontWeight('bold').setBackground('#1a2332').setFontColor('#ffffff');
+      }
+      const d = body.data;
+      sheet.appendRow([d.id,d.operador,d.matricula||'',d.maquina,d.horimetro,d.dataOcorr,d.horaOcorr,d.tipo,d.urgencia,d.descricao,d.status,d.createdAt]);
+      return jsonResponse({success:true});
+    }
+
+    if (body.action === 'update' && sheet) {
+      const data = sheet.getDataRange().getValues();
+      for (let i = 1; i < data.length; i++) {
+        if (data[i][0] === body.id) {
+          sheet.getRange(i+1, 11).setValue(body.status);
+          break;
+        }
+      }
+      return jsonResponse({success:true});
+    }
+
+    return jsonResponse({success:false, error:'Unknown action'});
+  } catch(err) {
+    return jsonResponse({success:false, error: err.message});
+  }
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+---------- FIM DO CÓDIGO APPS SCRIPT ----------
+
+PASSO 4: Salvar e publicar
+- Clique em "Implantar" → "Nova implantação"
+- Tipo: "Aplicativo da Web"
+- Executar como: "Eu"
+- Quem tem acesso: "Qualquer pessoa"
+- Clique em "Implantar" → copie a URL gerada
+
+PASSO 5: Cole a URL no CONFIG deste arquivo HTML
+  SCRIPT_URL: 'https://script.google.com/macros/s/SEU_ID_AQUI/exec',
+
+PASSO 6: Hospede o arquivo HTML
+- Opção A: GitHub Pages (gratuito) — suba o arquivo em um repositório público
+- Opção B: Netlify (gratuito) — arraste o arquivo em netlify.com
+- Opção C: Qualquer servidor web da empresa
+
+=================================================================
+-->
+</body>
+</html>
